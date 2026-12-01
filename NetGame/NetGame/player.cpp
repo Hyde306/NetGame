@@ -83,7 +83,7 @@ int CPlayer::Action(const ObjList& base, ObjList& add_base)
 	if (Check_TriggerKey(KEY_INPUT_SPACE)) {
 		add_base.push_back(make_unique<CSword>(pos, Dir, map));
 		//UŒ‚Œã‚Ìd’¼ƒtƒŒ[ƒ€‚ğİ’è
-		att_frame = 13;
+		att_frame = 5;
 	}
 
 	if (isMove) {
