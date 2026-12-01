@@ -62,38 +62,38 @@ int CItemExp::Action(const ObjList& base, ObjList& add_base)
     if (abs(vec.x) < 0.1f) vec.x = 0;
     if (abs(vec.y) < 0.1f) vec.y = 0;
 
-    // プレイヤーとの接触判定
-    for (const auto& obj : base)
-    {
-        if (obj->ID == (int)ObjID::PLAYER)
-        {
-            CPlayer* player =
-                dynamic_cast<CPlayer*>(obj.get());
+    //// プレイヤーとの接触判定
+    //for (const auto& obj : base)
+    //{
+    //    if (obj->ID == (int)ObjID::PLAYER)
+    //    {
+    //        CPlayer* player =
+    //            dynamic_cast<CPlayer*>(obj.get());
 
-            if (player != nullptr)
-            {
-                float dx = player->pos.x - pos.x;
-                float dy = player->pos.y - pos.y;
+    //        if (player != nullptr)
+    //        {
+    //            float dx = player->pos.x - pos.x;
+    //            float dy = player->pos.y - pos.y;
 
-                float dist = sqrt(dx * dx + dy * dy);
+    //            float dist = sqrt(dx * dx + dy * dy);
 
-                // 取得範囲
-                if (dist <= 32.0f)
-                {
-                    // 経験値を加算
-                    player->exp += value;
+    //            // 取得範囲
+    //            if (dist <= 32.0f)
+    //            {
+    //                //// 経験値を加算
+    //                //player->exp += value;
+    //                //GetItem(player);
+    //                //// レベルアップ判定
+    //                //player->LevelUp();
 
-                    // レベルアップ判定
-                    player->LevelUp();
+    //                //// アイテム消滅
+    //                //FLAG = false;
 
-                    // アイテム消滅
-                    FLAG = false;
-
-                    break;
-                }
-            }
-        }
-    }
+    //                break;
+    //            }
+    //        }
+    //    }
+    //}
 
     return 0;
 }

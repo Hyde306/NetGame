@@ -108,7 +108,6 @@ int CPlayer::Action(const ObjList& base, ObjList& add_base)
 }
 
 // レベルアップ処理
-// レベルアップ処理
 void CPlayer::LevelUp()
 {
 	while (exp >= 5)
