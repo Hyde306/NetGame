@@ -79,7 +79,7 @@ int CPlayer::Action(const ObjList& base, ObjList& add_base)
 		sprite.cutY = 64;
 	}
 
-	//UŒ‚ˆ—
+	//UŒ‚ˆ—  
 	if (Check_TriggerKey(KEY_INPUT_SPACE)) {
 		add_base.push_back(make_unique<CSword>(pos, Dir, map));
 		//UŒ‚Œã‚Ìd’¼ƒtƒŒ[ƒ€‚ğİ’è
