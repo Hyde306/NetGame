@@ -13,6 +13,8 @@ CPlayer::CPlayer(CMap* _map)
 	pos.x = 145*64;
 	pos.y = WINDOW_HEIGHT / 2 - 64;
 
+	spawnPos = pos;
+
 	//マップ情報
 	map = _map;
 
@@ -25,13 +27,14 @@ CPlayer::CPlayer(CMap* _map)
 
 int CPlayer::Action(const ObjList& base, ObjList& add_base)
 {
-	// HPが0になったら消滅
-	if (hp <= 0)
-	{
-		hp = 0;
-		FLAG = false;
-		return 0;
-	}
+if (hp <= 0)
+{
+    hp = 0;
+
+    Respawn();
+
+    return 0;
+}
 
 	// 無敵時間を減らす
 	if (damageCoolTime > 0)
@@ -83,7 +86,7 @@ int CPlayer::Action(const ObjList& base, ObjList& add_base)
 	if (Check_TriggerKey(KEY_INPUT_SPACE)) {
 		add_base.push_back(make_unique<CSword>(pos, Dir, map));
 		//攻撃後の硬直フレームを設定
-		att_frame = 5;
+		att_frame = 15;
 	}
 
 	if (isMove) {
@@ -110,10 +113,10 @@ int CPlayer::Action(const ObjList& base, ObjList& add_base)
 // レベルアップ処理
 void CPlayer::LevelUp()
 {
-	while (exp >= 5)
+	while (exp >= 10)
 	{
 		// 経験値を5消費
-		exp -= 5;
+		exp -= 10;
 
 		// レベルアップ
 		level++;
@@ -199,6 +202,16 @@ void CPlayer::DrawHPBar()
 		"LEVEL %d   EXP %d / %d",
 		level, exp, nextExp
 	);
+}
+
+void CPlayer::Respawn()
+{
+	pos = spawnPos;
+
+	hp = maxhp;        // 全回復
+
+	vec.x = 0;
+	vec.y = 0;
 }
 
 void CPlayer::Draw()
