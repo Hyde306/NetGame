@@ -175,7 +175,11 @@ bool CMap::IsWall(int chip)
 	return (chip != 0 && chip != 1 && chip != 10 && chip != 11 &&
 		chip != 26 && chip != 27 &&
 		chip != 30 && chip != 37 &&
-		chip != 38 && chip != 39);
+		chip != 38 && chip != 39
+		//‰¼
+		&& chip != 15 && chip != 16
+		&& chip != 17 && chip != 14
+		&& chip != 8);
 }
 
 void CMap::OpenDoor()
