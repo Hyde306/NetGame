@@ -28,9 +28,31 @@ CItemExp::CItemExp(Point p, CMap* _map)
 
 int CItemExp::Action(const ObjList& base, ObjList& add_base)
 {
-    // 座標更新
-    pos.x += vec.x;
-    pos.y += vec.y;
+    // X方向の移動判定
+    Point nextPos = pos;
+    nextPos.x += static_cast<int>(vec.x);
+
+    if (map->CanMove(nextPos, ImgWidth, ImgHeight))
+    {
+        pos.x = nextPos.x;
+    }
+    else
+    {
+        vec.x = 0;
+    }
+
+    // Y方向の移動判定
+    nextPos = pos;
+    nextPos.y += static_cast<int>(vec.y);
+
+    if (map->CanMove(nextPos, ImgWidth, ImgHeight))
+    {
+        pos.y = nextPos.y;
+    }
+    else
+    {
+        vec.y = 0;
+    }
 
     // 移動速度を徐々に減速
     vec.x *= 0.9f;
