@@ -108,18 +108,16 @@ int CPlayer::Action(const ObjList& base, ObjList& add_base)
 }
 
 // レベルアップ処理
+// レベルアップ処理
 void CPlayer::LevelUp()
 {
-	while (exp >= nextExp)
+	while (exp >= 5)
 	{
-		// 必要経験値を消費
-		exp -= nextExp;
+		// 経験値を5消費
+		exp -= 5;
 
 		// レベルアップ
 		level++;
-
-		// 次の必要経験値を増やす
-		nextExp += 5;
 
 		// 最大HPを2増やす
 		maxhp += 2;

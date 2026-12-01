@@ -6,13 +6,16 @@ void CItem::GetItem(BaseVector* b) {
 
     if (p == nullptr) return;
 
-    switch (itemNo) {
+    switch (itemNo)
+    {
     case ItemNo::EXP:
         p->exp += value;
+        p->LevelUp();
         break;
 
     case ItemNo::KEY:
-        if (map != nullptr) {
+        if (map != nullptr)
+        {
             map->keyObtained = true;
         }
         break;
