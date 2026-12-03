@@ -60,20 +60,9 @@ void CGame::Draw()
 	SetFontSize(16);
 	//オブジェクト個数
 	DrawFormatString(0, 0, GetColor(255, 255, 255), "Object_Count = %d", base.size());
-	//3D軸の描画
-	DrawLine3D(VGet(0, 0, 0),VGet(0, 0, 100),0x0000ff);
-	DrawLine3D(VGet(0, 0, 0),VGet(100, 0, 0),0xff0000);
-	DrawLine3D(VGet(0, 0, 0),VGet(0, 100, 0),0x00ff00);
 }
 
 CGame::~CGame()
 {
 	Resource::Release();
 }
-
-//c++17 Releaseでerase_ifでエラーが出る場合こちらを利用するかコンパイルバージョンを変更
-/*
-base.erase(remove_if(base.begin(), base.end(), [](const unique_ptr<BaseVector>& base)
-	{return !base->FLAG;}),
-	base.end());
-*/

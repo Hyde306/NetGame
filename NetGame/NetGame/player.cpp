@@ -23,6 +23,7 @@ CPlayer::CPlayer(CMap* _map)
 
 	ID = (int)ObjID::PLAYER;
 	pri = 1;
+
 }
 
 int CPlayer::Action(const ObjList& base, ObjList& add_base)
