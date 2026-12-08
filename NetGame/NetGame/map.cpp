@@ -6,7 +6,7 @@
 #include "map.h"
 #include "function.h"
 #include "spawnPoint.h"
-#include "itemKey.h"
+#include "player.h"
 
 //文字分割関数
 vector<string> split(string& input, char delimiter)
@@ -77,26 +77,11 @@ void CMap::Map_Create(ObjList& base) {
 			}
 
 			// ボス敵スポーンポイント
-			else if (map[y][x] == 31) {
+			else if (map[y][x] == 32) {
 				Point p{ x * CHIP_SIZE_X, y * CHIP_SIZE_Y };
 				base.push_back(
 					make_unique<CSpawnPoint>(p, 1, this)
 				);
-			}
-
-			// 鍵アイテム
-			else if (map[y][x] == 32) {
-				Point p{
-					x * CHIP_SIZE_X + CHIP_SIZE_X / 2,
-					y * CHIP_SIZE_Y + CHIP_SIZE_Y / 2
-				};
-
-				base.push_back(
-					make_unique<CItemKey>(p, this)
-				);
-
-				// 鍵を生成した場所は床にする
-				map[y][x] = 0;
 			}
 		}
 	}
@@ -127,6 +112,32 @@ void CMap::Map_Update(const ObjList& base, ObjList& add_base)
 	//描画するチップ数（画面端の欠け防止のため2チップ分余裕を持たせる）
 	ChipNumX = DRAW_WIDTH / CHIP_SIZE_X + 2;
 	ChipNumY = DRAW_HEIGHT / CHIP_SIZE_Y + 2;
+
+	// 鍵取得判定
+	for (int y = 0; y < MAP_CHIP_Y; y++) {
+		for (int x = 0; x < MAP_CHIP_X; x++) {
+
+			if (map[y][x] == 31) {
+
+				// 鍵の中心座標
+				float keyX = x * CHIP_SIZE_X + CHIP_SIZE_X / 2;
+				float keyY = y * CHIP_SIZE_Y + CHIP_SIZE_Y / 2;
+
+				float dx = p.x - keyX;
+				float dy = p.y - keyY;
+
+				// プレイヤーが鍵に触れた場合
+				if (dx * dx + dy * dy <= 32.0f * 32.0f) {
+
+					// 鍵を消す
+					map[y][x] = 0;
+
+					// 鍵を所持状態にする
+					keyObtained = true;
+				}
+			}
+		}
+	}
 }
 
 //移動可能かチェック(移動後の座標,判定横幅,判定立幅)
@@ -155,8 +166,8 @@ bool CMap::CanMove(Point p, int width, int height) {
 		// マップチップ取得
 		int chip = map[y][x];
 
-		// 鍵を持っていて扉に接触した場合
-		if (chip == 33 && keyObtained)
+		// 鍵を持っていて閉じた扉に接触した場合
+		if (chip >= 14 && chip <= 17 && keyObtained)
 		{
 			OpenDoor();
 			chip = map[y][x];
@@ -177,9 +188,7 @@ bool CMap::IsWall(int chip)
 		chip != 30 && chip != 31 &&
 		chip != 33 && chip != 34 &&
 		chip != 35 && chip != 36
-		
-		&& chip != 15 && chip != 16
-		&& chip != 17 && chip != 14
+
 		&& chip != 8);
 }
 
@@ -192,12 +201,15 @@ void CMap::OpenDoor()
 	{
 		for (int x = 0; x < MAP_CHIP_X; x++)
 		{
-			if (map[y][x] == 33)
-			{
-				map[y][x] = 34;
-			}
+			if (map[y][x] == 14) map[y][x] = 33;
+			else if (map[y][x] == 15) map[y][x] = 34;
+			else if (map[y][x] == 16) map[y][x] = 35;
+			else if (map[y][x] == 17) map[y][x] = 36;
 		}
 	}
+
+	// 鍵を使用済みにする
+	keyObtained = false;
 }
 
 //マップ描画
@@ -211,31 +223,7 @@ void CMap::Draw()
 
 			int drawX = x * CHIP_SIZE_X - camera.x;
 			int drawY = y * CHIP_SIZE_Y - camera.y;
-
-			// 閉じた扉
-			if (chip == 33)
-			{
-				DrawExtendGraph(
-					drawX, drawY,
-					drawX + CHIP_SIZE_X,
-					drawY + CHIP_SIZE_Y,
-					Resource::door_close_img,
-					TRUE
-				);
-			}
-			// 開いた扉
-			else if (chip == 34)
-			{
-				DrawExtendGraph(
-					drawX, drawY,
-					drawX + CHIP_SIZE_X,
-					drawY + CHIP_SIZE_Y,
-					Resource::door_open_img,
-					TRUE
-				);
-			}
-			else
-			{
+			
 				// 通常のマップチップ
 				DrawRectGraph(
 					drawX, drawY,
@@ -244,7 +232,7 @@ void CMap::Draw()
 					CHIP_SIZE_X, CHIP_SIZE_Y,
 					img, TRUE, FALSE
 				);
-			}
+			
 		}
 	}
 }
