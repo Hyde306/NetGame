@@ -93,6 +93,95 @@ void CMap::Map_Update(const ObjList& base, ObjList& add_base)
 	//プレイヤーの位置情報保存
 	Point p = Get_Point(base, (int)ObjID::PLAYER);
 
+	//扉が開いてから何秒経過したかチェック
+	if (doorOpen && GetNowCount() - doorOpenTime >= DOOR_OPEN_TIME)
+	{
+		// 扉を閉じる
+		for (int y = 0; y < MAP_CHIP_Y; y++)
+		{
+			for (int x = 0; x < MAP_CHIP_X; x++)
+			{
+				if (map[y][x] == 33) map[y][x] = 14;
+				else if (map[y][x] == 34) map[y][x] = 15;
+				else if (map[y][x] == 35) map[y][x] = 16;
+				else if (map[y][x] == 36) map[y][x] = 17;
+			}
+		}
+
+		//扉の中にいるプレイヤーを外に押し出す
+		for (const auto& obj : base)
+		{
+			if (obj->ID == (int)ObjID::PLAYER)
+			{
+				CPlayer* player = dynamic_cast<CPlayer*>(obj.get());
+
+				if (player != nullptr)
+				{
+					Point originalPos = player->pos;
+					bool pushed = false;
+
+					// 左右上下の順番で近い場所を探す
+					for (int distance = 1; distance <= CHIP_SIZE_X * 2; distance++)
+					{
+						Point checkPos = originalPos;
+
+						// 左
+						checkPos.x = originalPos.x - distance;
+						if (CanMove(checkPos, player->ImgWidth, player->ImgHeight))
+						{
+							player->pos = checkPos;
+							pushed = true;
+							break;
+						}
+
+						// 右
+						checkPos = originalPos;
+						checkPos.x = originalPos.x + distance;
+						if (CanMove(checkPos, player->ImgWidth, player->ImgHeight))
+						{
+							player->pos = checkPos;
+							pushed = true;
+							break;
+						}
+
+						// 上
+						checkPos = originalPos;
+						checkPos.y = originalPos.y - distance;
+						if (CanMove(checkPos, player->ImgWidth, player->ImgHeight))
+						{
+							player->pos = checkPos;
+							pushed = true;
+							break;
+						}
+
+						// 下
+						checkPos = originalPos;
+						checkPos.y = originalPos.y + distance;
+						if (CanMove(checkPos, player->ImgWidth, player->ImgHeight))
+						{
+							player->pos = checkPos;
+							pushed = true;
+							break;
+						}
+					}
+				}
+
+				break;
+			}
+		}
+
+		//取得した鍵を元の場所に戻す
+		if (obtainedKeyPosition.x != -1 && obtainedKeyPosition.y != -1)
+		{
+			map[(int)obtainedKeyPosition.y][(int)obtainedKeyPosition.x] = 31;
+			obtainedKeyPosition = { -1, -1 };
+		}
+
+		// 扉を閉じた状態にする
+		doorOpen = false;
+	}
+
+
 	//カメラ座標の計算
 	float tx = p.x - DRAW_WIDTH / 2;
 	float ty = p.y - DRAW_HEIGHT / 2;
@@ -114,31 +203,43 @@ void CMap::Map_Update(const ObjList& base, ObjList& add_base)
 	ChipNumY = DRAW_HEIGHT / CHIP_SIZE_Y + 2;
 
 	// 鍵取得判定
-	for (int y = 0; y < MAP_CHIP_Y; y++) {
-		for (int x = 0; x < MAP_CHIP_X; x++) {
+	//鍵を持っていない場合だけ取得できる
+	if (!keyObtained && !doorOpen)
+	{
+		for (int y = 0; y < MAP_CHIP_Y; y++) {
+			for (int x = 0; x < MAP_CHIP_X; x++) {
 
-			if (map[y][x] == 31) {
+				if (map[y][x] == 31) {
 
-				// 鍵の中心座標
-				float keyX = x * CHIP_SIZE_X + CHIP_SIZE_X / 2;
-				float keyY = y * CHIP_SIZE_Y + CHIP_SIZE_Y / 2;
+					// 鍵の中心座標
+					float keyX = x * CHIP_SIZE_X + CHIP_SIZE_X / 2;
+					float keyY = y * CHIP_SIZE_Y + CHIP_SIZE_Y / 2;
 
-				float dx = p.x - keyX;
-				float dy = p.y - keyY;
+					float dx = p.x - keyX;
+					float dy = p.y - keyY;
 
-				// プレイヤーが鍵に触れた場合
-				if (dx * dx + dy * dy <= 32.0f * 32.0f) {
+					// プレイヤーが鍵に触れた場合
+					if (dx * dx + dy * dy <= 32.0f * 32.0f) {
 
-					// 鍵を消す
-					map[y][x] = 0;
+						// 鍵を消す
+						map[y][x] = 0;
 
-					// 鍵を所持状態にする
-					keyObtained = true;
+						// 鍵を所持状態にする
+						keyObtained = true;
+
+						//取得した鍵の位置を保存
+						obtainedKeyPosition = { (float)x, (float)y };
+
+						break;
+					}
 				}
 			}
+
+			if (keyObtained) break;
 		}
 	}
 }
+
 
 //移動可能かチェック(移動後の座標,判定横幅,判定立幅)
 bool CMap::CanMove(Point p, int width, int height) {
@@ -197,6 +298,12 @@ void CMap::OpenDoor()
 	if (!keyObtained)
 		return;
 
+	//扉が開いている状態にする
+	doorOpen = true;
+
+	//扉を開いた時間を記録
+	doorOpenTime = GetNowCount();
+
 	for (int y = 0; y < MAP_CHIP_Y; y++)
 	{
 		for (int x = 0; x < MAP_CHIP_X; x++)
@@ -211,6 +318,7 @@ void CMap::OpenDoor()
 	// 鍵を使用済みにする
 	keyObtained = false;
 }
+
 
 //マップ描画
 void CMap::Draw()

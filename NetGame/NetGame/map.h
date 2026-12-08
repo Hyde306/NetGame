@@ -1,5 +1,6 @@
 #pragma once
 #include "objBase.h"
+#include <vector>
 
 class CMap {
 public:
@@ -35,6 +36,18 @@ public:
 
 	// 鍵を取得したときに扉を開く
 	void OpenDoor();
+
+	//取得した鍵の位置
+	Point obtainedKeyPosition{ -1, -1 };
+
+	//扉が開いている状態
+	bool doorOpen = false;
+
+	//扉が開いた時間
+	int doorOpenTime = 0;
+
+	//扉が開いている時間
+	static constexpr int DOOR_OPEN_TIME = 10000;
 
 	//移動可能かチェック(位置情報, width, height)
 	bool CanMove(Point, int, int);
