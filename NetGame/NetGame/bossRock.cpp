@@ -3,6 +3,7 @@
 #include "function.h"
 #include "spawnPoint.h"
 #include <cmath>
+#include "player.h"
 
 CBossRock::CBossRock(Point p, CMap* _map, CSpawnPoint* _sp)
 {
@@ -14,6 +15,9 @@ CBossRock::CBossRock(Point p, CMap* _map, CSpawnPoint* _sp)
     // 画像は1コマ32×32
     sprite.width = ImgWidth = 32;
     sprite.height = ImgHeight = 32;
+
+    ImgWidth = 64;
+    ImgHeight = 64;
 
     sprite.scale = 2.0;
 
@@ -84,11 +88,40 @@ int CBossRock::Action(const ObjList& base, ObjList& add_base)
     if (attackTimer > 0)
         attackTimer--;
 
+    // プレイヤーが攻撃範囲内にいる場合
     if (dist <= attackRange && attackTimer <= 0)
     {
-        // TODO:
-        // プレイヤーにダメージを与える処理は、
-        // プレイヤー側のダメージ処理に合わせて追加する。
+        for (const auto& obj : base)
+        {
+            if (obj->ID == (int)ObjID::PLAYER)
+            {
+                CPlayer* player = dynamic_cast<CPlayer*>(obj.get());
+
+                if (player != nullptr)
+                {
+                    // ノックバック方向
+                    Vector knock;
+
+                    if (dist > 0.001f)
+                    {
+                        knock.x = dx / dist * 8.0f;
+                        knock.y = dy / dist * 8.0f;
+                    }
+                    else
+                    {
+                        knock.x = 8.0f;
+                        knock.y = 0.0f;
+                    }
+
+                    // ボスの攻撃ダメージ
+                    player->Damage(2, knock);
+                }
+
+                break;
+            }
+        }
+
+        // 攻撃クールタイム
         attackTimer = attackCoolTime;
     }
 

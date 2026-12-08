@@ -1,5 +1,7 @@
 #include "sword.h"
 #include "function.h"
+#include "damageObj.h"
+#include <cmath>
 
 CSword::CSword(Point p, int _dir,CMap* _map)
 {
@@ -39,16 +41,58 @@ CSword::CSword(Point p, int _dir,CMap* _map)
 
 int CSword::Action(const ObjList& base, ObjList& add_base)
 {
-	angle += 15;
-	vec.x = cos(RADIAN(angle)) * sprite.width;
-	vec.y = sin(RADIAN(angle)) * sprite.height;
+    angle += 15;
 
-	sprite.angle = RADIAN(angle);
+    vec.x = cos(RADIAN(angle)) * sprite.width;
+    vec.y = sin(RADIAN(angle)) * sprite.height;
 
-	//半周したら消す
-	if (angle > start_angle + 180)FLAG = false;
+    sprite.angle = RADIAN(angle);
 
-	return 0;
+    // 剣の当たり判定（通常敵）
+    BaseVector* hit = HitCheck_Box_GetObj(
+        base, this, (int)ObjID::OCTROCK
+    );
+
+    // 通常敵に当たらなかった場合、ボスを判定
+    if (hit == nullptr)
+    {
+        hit = HitCheck_Box_GetObj(
+            base, this, (int)ObjID::BOSSROCK
+        );
+    }
+
+    // 敵に当たった場合
+    if (hit != nullptr)
+    {
+        CDamageObj* enemy = dynamic_cast<CDamageObj*>(hit);
+
+        if (enemy != nullptr)
+        {
+            // ノックバック方向
+            Vector knock;
+            knock.x = enemy->pos.x - pos.x;
+            knock.y = enemy->pos.y - pos.y;
+
+            float dist = Vector_Length(knock);
+
+            if (dist > 0.001f)
+                knock = Vector_SetLength(knock, 5.0f);
+            else
+                knock = { 5.0f, 0.0f };
+
+            // 1ダメージ
+            enemy->Damage(1, knock);
+        }
+
+        // 剣を消す
+        FLAG = false;
+    }
+
+    // 半周したら消す
+    if (angle > start_angle + 180)
+        FLAG = false;
+
+    return 0;
 }
 
 void CSword::Draw()
