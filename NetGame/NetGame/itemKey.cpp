@@ -80,5 +80,12 @@ void CItemKey::Draw()
 	int drawX = pos.x - CHIP_SIZE_X / 2 - map->camera.x;
 	int drawY = pos.y - CHIP_SIZE_Y / 2 - map->camera.y;
 
-	DrawGraph(drawX, drawY, sprite.img, TRUE);
+	DrawExtendGraph(
+		drawX,
+		drawY,
+		drawX + 64,
+		drawY + 64,
+		sprite.img,
+		TRUE
+	);
 }
