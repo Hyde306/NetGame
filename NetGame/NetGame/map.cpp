@@ -7,6 +7,7 @@
 #include "function.h"
 #include "spawnPoint.h"
 #include "player.h"
+#include "itemKey.h"
 
 //文字分割関数
 vector<string> split(string& input, char delimiter)
@@ -83,6 +84,19 @@ void CMap::Map_Create(ObjList& base) {
 					make_unique<CSpawnPoint>(p, 1, this)
 				);
 			}
+			// 鍵アイテム生成
+			else if (map[y][x] == 31)
+			{
+				// 鍵の位置を保存（マップチップ座標）
+				keyPosition = { (float)x, (float)y };
+
+				// 鍵アイテム生成
+				Point p{ x * CHIP_SIZE_X, y * CHIP_SIZE_Y };
+
+				base.push_back(
+					make_unique<CItemKey>(p, this)
+				);
+			}
 		}
 	}
 }
@@ -90,6 +104,22 @@ void CMap::Map_Create(ObjList& base) {
 //マップ更新
 void CMap::Map_Update(const ObjList& base, ObjList& add_base)
 {
+	// 鍵の再出現処理
+	if (keyTaken && GetNowCount() - keyGetTime >= KEY_RESPAWN_TIME)
+	{
+		// 鍵の元の位置から生成
+		Point p{
+			keyPosition.x * CHIP_SIZE_X,
+			keyPosition.y * CHIP_SIZE_Y
+		};
+
+		// 鍵オブジェクトを追加
+		add_base.push_back(make_unique<CItemKey>(p, this));
+
+		// 再出現処理を終了
+		keyTaken = false;
+	}
+
 	//プレイヤーの位置情報保存
 	Point p = Get_Point(base, (int)ObjID::PLAYER);
 
@@ -170,13 +200,6 @@ void CMap::Map_Update(const ObjList& base, ObjList& add_base)
 			}
 		}
 
-		//取得した鍵を元の場所に戻す
-		if (obtainedKeyPosition.x != -1 && obtainedKeyPosition.y != -1)
-		{
-			map[(int)obtainedKeyPosition.y][(int)obtainedKeyPosition.x] = 31;
-			obtainedKeyPosition = { -1, -1 };
-		}
-
 		// 扉を閉じた状態にする
 		doorOpen = false;
 	}
@@ -202,42 +225,6 @@ void CMap::Map_Update(const ObjList& base, ObjList& add_base)
 	ChipNumX = DRAW_WIDTH / CHIP_SIZE_X + 2;
 	ChipNumY = DRAW_HEIGHT / CHIP_SIZE_Y + 2;
 
-	// 鍵取得判定
-	//鍵を持っていない場合だけ取得できる
-	if (!keyObtained && !doorOpen)
-	{
-		for (int y = 0; y < MAP_CHIP_Y; y++) {
-			for (int x = 0; x < MAP_CHIP_X; x++) {
-
-				if (map[y][x] == 31) {
-
-					// 鍵の中心座標
-					float keyX = x * CHIP_SIZE_X + CHIP_SIZE_X / 2;
-					float keyY = y * CHIP_SIZE_Y + CHIP_SIZE_Y / 2;
-
-					float dx = p.x - keyX;
-					float dy = p.y - keyY;
-
-					// プレイヤーが鍵に触れた場合
-					if (dx * dx + dy * dy <= 32.0f * 32.0f) {
-
-						// 鍵を消す
-						map[y][x] = 0;
-
-						// 鍵を所持状態にする
-						keyObtained = true;
-
-						//取得した鍵の位置を保存
-						obtainedKeyPosition = { (float)x, (float)y };
-
-						break;
-					}
-				}
-			}
-
-			if (keyObtained) break;
-		}
-	}
 }
 
 
@@ -273,7 +260,42 @@ bool CMap::CanMove(Point p, int width, int height) {
 			OpenDoor();
 			chip = map[y][x];
 		}
+		//三角形の斜面判定
+		if (chip == 37 || chip == 39)
+		{
+			//マップチップの左上座標
+			float chipX = x * CHIP_SIZE_X;
+			float chipY = y * CHIP_SIZE_Y;
 
+			//プレイヤーの足元の座標
+			float playerX = p.x + width / 2;
+			float playerY = p.y + height;
+
+			//チップ内の座標
+			float localX = playerX - chipX;
+			float localY = playerY - chipY;
+
+			if (chip == 37)
+			{
+				//斜めの線より下なら壁判定
+				if (localY > CHIP_SIZE_X - localX)
+				{
+					return false;
+				}
+			}
+
+			else if (chip == 39)
+			{
+				//斜めの線より下なら壁判定
+				if (localY > localX)
+				{
+					return false;
+				}
+			}
+
+			//三角形の斜面は通常の壁判定を行わない
+			continue;
+		}
 		// 壁判定
 		if (IsWall(chip)) return false;
 	}
@@ -286,11 +308,11 @@ bool CMap::IsWall(int chip)
 {
 	return (chip != 0 && chip != 1 && chip != 10 && chip != 11 &&
 		chip != 26 && chip != 27 &&
-		chip != 30 && chip != 31 &&
-		chip != 37 && chip != 38 && chip != 39
-		&& chip != 15 && chip != 16
-		&& chip != 17 && chip != 14
-		&& chip != 8);
+		chip != 30 && chip != 31 && 
+		chip != 33 && chip != 34 &&
+		chip != 35 && chip != 36
+		
+		&& chip != 8&& chip != 5);
 }
 
 void CMap::OpenDoor()
@@ -329,9 +351,47 @@ void CMap::Draw()
 		{
 			int chip = map[y][x];
 
+
 			int drawX = x * CHIP_SIZE_X - camera.x;
 			int drawY = y * CHIP_SIZE_Y - camera.y;
 			
+			// 透過部分があるチップ番号
+			//ステージ1
+			if (chip == 2 || chip == 3 || chip == 4 || chip == 6 || chip == 7)
+			{
+				DrawRectGraph(
+					drawX, drawY,
+					(0 % 10) * CHIP_SIZE_X,
+					(0 / 10) * CHIP_SIZE_Y,
+					CHIP_SIZE_X, CHIP_SIZE_Y,
+					img, TRUE, FALSE
+				);
+			}
+			//ステージ2
+			if (chip == 29 || chip == 37 || chip == 38 || chip == 39)
+			{
+				DrawRectGraph(
+					drawX, drawY,
+					(1 % 10) * CHIP_SIZE_X,
+					(1 / 10) * CHIP_SIZE_Y,
+					CHIP_SIZE_X, CHIP_SIZE_Y,
+					img, TRUE, FALSE
+				);
+			}
+			//ステージ3
+			
+			//ステージ4
+			if (chip ==19)
+			{
+				DrawRectGraph(
+					drawX, drawY,
+					(11 % 10) * CHIP_SIZE_X,
+					(11 / 10) * CHIP_SIZE_Y,
+					CHIP_SIZE_X, CHIP_SIZE_Y,
+					img, TRUE, FALSE
+				);
+			}
+
 				// 通常のマップチップ
 				DrawRectGraph(
 					drawX, drawY,

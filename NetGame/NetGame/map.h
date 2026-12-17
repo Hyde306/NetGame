@@ -34,6 +34,18 @@ public:
 
 	bool keyObtained = false;
 
+	// 鍵が取得されているか
+	bool keyTaken = false;
+
+	// 鍵を取得した時間
+	int keyGetTime = 0;
+
+	// 鍵の再出現時間
+	static constexpr int KEY_RESPAWN_TIME = 5000;
+
+	// 鍵の元のマップ位置
+	Point keyPosition{ -1, -1 };
+
 	// 鍵を取得したときに扉を開く
 	void OpenDoor();
 
@@ -47,7 +59,7 @@ public:
 	int doorOpenTime = 0;
 
 	//扉が開いている時間
-	static constexpr int DOOR_OPEN_TIME = 10000;
+	static constexpr int DOOR_OPEN_TIME = 5000;
 
 	//移動可能かチェック(位置情報, width, height)
 	bool CanMove(Point, int, int);
